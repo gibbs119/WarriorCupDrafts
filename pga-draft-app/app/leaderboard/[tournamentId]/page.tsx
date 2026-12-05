@@ -1291,7 +1291,7 @@ function RostersView({ teams, myUserId, playersMap }: { teams: TeamScore[]; myUs
     <div className="grid gap-3 sm:grid-cols-2">
       {teams.map((team) => {
         const isMe = team.userId === myUserId;
-        const sorted = [...team.players].sort((a, b) => (a.round ?? 99) - (b.round ?? 99));
+        const sorted = [...team.players].sort((a, b) => (a.currentRound ?? 99) - (b.currentRound ?? 99));
         return (
           <div key={team.userId} className="rounded-xl overflow-hidden"
             style={{
