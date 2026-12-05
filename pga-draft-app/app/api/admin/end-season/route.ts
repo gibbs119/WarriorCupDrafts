@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminServices } from '@/lib/fcm-admin';
+import { requireAdmin } from '@/lib/adminAuth';
 import type { GolferSeasonStats, UserSeasonStats, SeasonArchive } from '@/lib/types';
 
 // Firebase may return arrays as keyed objects — normalize either shape to an array.
@@ -60,6 +61,9 @@ async function callAI(prompt: string): Promise<string> {
 }
 
 export async function POST(req: NextRequest) {
+  const admin = await requireAdmin(req);
+  if (admin instanceof NextResponse) return admin;
+
   try {
     const body = await req.json().catch(() => ({}));
     const { year = 2026, lockedBy = 'admin', force = false, recapOnly = false } = body as {

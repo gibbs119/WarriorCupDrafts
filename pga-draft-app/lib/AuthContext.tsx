@@ -167,10 +167,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function linkGoogleAccount(pending: GooglePendingUser, username: string) {
-    const { getUserByUsername } = await import('./db');
-    const existing = await getUserByUsername(username);
-    // If they had a prior password-based account, copy their role; otherwise default to user
-    const role = existing?.role ?? 'user';
+    // Security: a first-time Google sign-in must NEVER inherit the admin role
+    // from the username it claims — anyone with a Google account could
+    // otherwise pick an admin's username and mint themselves an admin
+    // account. New Google-linked accounts are always role 'user'; an admin
+    // can promote the account afterwards via /api/admin/create-user.
+    const role: 'admin' | 'user' = 'user';
     const newUser: AppUser = {
       uid: pending.uid,
       username,

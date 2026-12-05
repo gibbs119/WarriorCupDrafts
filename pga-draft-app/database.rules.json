@@ -5,8 +5,14 @@
       // All authenticated users can read (needed to display usernames everywhere)
       ".read": "auth != null",
       "$uid": {
-        // Users can only write their own record; admins can write any user record
-        ".write": "auth != null && (auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'admin')"
+        // Users can only write their own record; admins can write any user record.
+        // Anonymous "view mode" users cannot write at all.
+        // SECURITY: a non-admin may never set role to 'admin' — previously any
+        // signed-in user could write their own record with role 'admin' and
+        // pass every admin check in these rules (and any Google sign-in could
+        // claim an admin username and inherit the role — see linkGoogleAccount).
+        // Admin promotion happens only via the Admin SDK (/api/admin/create-user).
+        ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (root.child('users').child(auth.uid).child('role').val() === 'admin' || (auth.uid === $uid && newData.child('role').val() !== 'admin'))"
       }
     },
 
@@ -21,17 +27,20 @@
       "$tournamentId": {
         // All authenticated users can read live draft state
         ".read": "auth != null",
-        // Any authenticated user can write (submit picks via transaction, etc.)
-        // Turn-order enforcement is handled in app logic, not rules
-        ".write": "auth != null"
+        // Signed-in league users can write (submit picks via transaction, etc.).
+        // Anonymous "view mode" users are read-only and cannot write picks.
+        // Turn-order enforcement is handled in app logic (submitPick transaction),
+        // not rules — rules only close the anonymous hole here.
+        ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous'"
       }
     },
 
     "players": {
       // All authenticated users can read and write player data
-      // (leaderboard page fetches from ESPN and saves to DB for all clients)
+      // (leaderboard page fetches from ESPN and saves to DB for all clients).
+      // Anonymous "view mode" users cannot write.
       ".read": "auth != null",
-      ".write": "auth != null"
+      ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous'"
     },
 
     "results": {
@@ -51,8 +60,9 @@
       "$tournamentId": {
         ".read": "auth != null",
         "$requestKey": {
-          // Users can create/update their own requests; admins can update any request
-          ".write": "auth != null && (newData.child('userId').val() === auth.uid || data.child('userId').val() === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'admin')"
+          // Users can create/update their own requests; admins can update any request.
+          // Anonymous users cannot file requests as someone else.
+          ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (newData.child('userId').val() === auth.uid || data.child('userId').val() === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'admin')"
         }
       }
     },
@@ -71,15 +81,17 @@
     },
 
     "roundPositions": {
-      // Leaderboard page reads and writes position snapshots
+      // Leaderboard page reads and writes position snapshots.
+      // Anonymous "view mode" users cannot write.
       ".read": "auth != null",
-      ".write": "auth != null"
+      ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous'"
     },
 
     "roundStartScores": {
-      // Leaderboard page reads and writes round-start team score baselines (for Movers panel)
+      // Leaderboard page reads and writes round-start team score baselines (for Movers panel).
+      // Anonymous "view mode" users cannot write.
       ".read": "auth != null",
-      ".write": "auth != null"
+      ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous'"
     },
 
     "liveOdds": {
@@ -105,8 +117,8 @@
           ".write": false,
           "seen": {
             "$uid": {
-              // Users can only mark their own seen status
-              ".write": "auth != null && auth.uid === $uid"
+              // Users can only mark their own seen status (not anonymous viewers)
+              ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.uid === $uid"
             }
           }
         }
@@ -126,9 +138,10 @@
     },
 
     "trendSnapshots": {
-      // Leaderboard page reads and writes hourly score snapshots
+      // Leaderboard page reads and writes hourly score snapshots.
+      // Anonymous "view mode" users cannot write.
       ".read": "auth != null",
-      ".write": "auth != null"
+      ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous'"
     },
 
     "reedRule": {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { TOURNAMENTS, TOP_10_POINTS } from '@/lib/constants';
 import { getAdminServices, pushToAllUsers } from '@/lib/fcm-admin';
+import { requireAuth } from '@/lib/adminAuth';
 
 // Generates AI draft grades for all teams and caches them in Firebase.
 // Uses Firebase Admin SDK (bypasses DB security rules — server only).
@@ -46,7 +47,13 @@ async function callAI(prompt: string): Promise<string> {
 }
 
 // ── POST — generate grades ────────────────────────────────────────────────────
+// POST — generate grades. OpenAI spend is at stake, so this is no longer
+// callable by the open internet: any signed-in league user may trigger it
+// (the grades panel is visible to all players), anonymous viewers may not.
 export async function POST(req: NextRequest) {
+  const auth = await requireAuth(req);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const body = await req.json().catch(() => ({}));
     const { tournamentId, force } = body as { tournamentId?: string; force?: boolean };

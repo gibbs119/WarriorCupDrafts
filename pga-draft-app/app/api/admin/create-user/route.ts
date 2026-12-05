@@ -1,31 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { initializeApp, getApps, cert } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
-import { getDatabase } from 'firebase-admin/database';
+import { getAdminSdk, requireAdmin } from '@/lib/adminAuth';
 import type { AppUser } from '@/lib/types';
 
-function getAdminServices() {
-  if (!getApps().length) {
-    initializeApp({
-      credential: cert({
-        projectId:   process.env.FIREBASE_ADMIN_PROJECT_ID,
-        clientEmail: process.env.FIREBASE_ADMIN_CLIENT_EMAIL,
-        privateKey:  process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(/\\n/g, '\n'),
-      }),
-      databaseURL: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL,
-    });
-  }
-  return { auth: getAuth(), db: getDatabase() };
-}
-
 export async function POST(req: NextRequest) {
+  const admin = await requireAdmin(req);
+  if (admin instanceof NextResponse) return admin;
+
   try {
     const { email, password, username, role } = await req.json();
     if (!email || !password || !username) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
+    if (role !== undefined && role !== 'admin' && role !== 'user') {
+      return NextResponse.json({ error: "role must be 'admin' or 'user'" }, { status: 400 });
+    }
 
-    const { auth, db } = getAdminServices();
+    const { auth, db } = getAdminSdk();
 
     let uid: string;
 

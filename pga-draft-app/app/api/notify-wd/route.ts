@@ -1,12 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminServices, pushToUser } from '@/lib/fcm-admin';
+import { requireAuth } from '@/lib/adminAuth';
 
 // Notifies the admin when a user submits a WD replacement request.
 export async function POST(req: NextRequest) {
+  const auth = await requireAuth(req);
+  if (auth instanceof NextResponse) return auth;
+
   try {
-    const { tournamentId, username, droppedPlayerName, replacementPlayerName } = await req.json();
+    const { tournamentId, username: bodyUsername, droppedPlayerName, replacementPlayerName } = await req.json();
 
     const { messaging, db } = getAdminServices();
+
+    // Don't trust the caller-supplied username for the push text — use the
+    // name on the caller's own user record (falls back to the body value).
+    const callerSnap = await db.ref(`users/${auth.uid}/username`).get();
+    const username = callerSnap.val() ?? bodyUsername ?? 'A player';
 
     // Find the admin user
     const usersSnap = await db.ref('users').get();

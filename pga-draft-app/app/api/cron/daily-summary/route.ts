@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { SCORING_PLAYERS, UNSTARTED_POINTS, TOP_10_POINTS } from '@/lib/constants';
 import { calculatePoints } from '@/lib/scoring';
 import { getAdminServices, pushToAllUsers } from '@/lib/fcm-admin';
+import { requireAdmin } from '@/lib/adminAuth';
 import { fetchLeaderboardRaw, parseLeaderboard } from '@/lib/espn';
 
 // Cron: runs at midnight UTC = 8 PM ET every day (schedule: "0 0 * * *")
@@ -57,12 +58,16 @@ export async function GET(req: NextRequest) {
   return generateSummary();
 }
 
-// Also allow admin to trigger manually
+// Also allow admin to trigger manually from the admin UI.
+// Previously this accepted a shared secret sent from the browser
+// (NEXT_PUBLIC_ADMIN_SEED_SECRET — baked into the public client bundle).
+// Now the admin's own ID token + role are verified; no secret is involved.
+// GET (the Vercel cron) still uses CRON_SECRET, as it should.
 export async function POST(req: NextRequest) {
-  const { secret, tournamentId, round } = await req.json();
-  if (secret !== process.env.CRON_SECRET && secret !== process.env.NEXT_PUBLIC_ADMIN_SEED_SECRET) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const admin = await requireAdmin(req);
+  if (admin instanceof NextResponse) return admin;
+
+  const { tournamentId, round } = await req.json();
   return generateSummary(tournamentId, typeof round === 'number' ? round : undefined);
 }
 

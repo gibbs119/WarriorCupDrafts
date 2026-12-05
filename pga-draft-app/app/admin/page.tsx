@@ -4,6 +4,7 @@ import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
+import { authHeaders } from '@/lib/authFetch';
 import Navigation from '@/components/Navigation';
 import {
   getAllTournaments, updateTournament, initializeDraft,
@@ -401,7 +402,7 @@ export default function AdminPage() {
     try {
       const res = await fetch('/api/admin/lock-scores', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
         body: JSON.stringify({ tournamentId: t.id, lockedBy: appUser?.username }),
       });
       const data = await res.json();
@@ -409,7 +410,7 @@ export default function AdminPage() {
         toast.success(`Scores locked for ${t.name}! ${data.teamScores?.length ?? 0} teams recorded.`, { id: toastId });
         setTournaments((prev) => prev.map((x) => x.id === t.id ? { ...x, status: 'completed', scoreLocked: true } : x));
         // fire-and-forget — auto-refresh all-time stats after each lock
-        fetch('/api/admin/refresh-alltime-stats', { method: 'POST' }).catch(() => {});
+        fetch('/api/admin/refresh-alltime-stats', { method: 'POST', headers: await authHeaders() }).catch(() => {});
       } else {
         toast.error(`Lock failed: ${data.error}`, { id: toastId });
       }
@@ -438,7 +439,7 @@ export default function AdminPage() {
       if (editPassword) body.password = editPassword;
       const res = await fetch('/api/admin/update-user', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
         body: JSON.stringify(body),
       });
       const data = await res.json();
@@ -458,7 +459,7 @@ export default function AdminPage() {
     try {
       const res = await fetch('/api/admin/create-user', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
         body: JSON.stringify({ email: newEmail, password: newPassword, username: newUsername, role: 'user' }),
       });
       const data = await res.json();
@@ -478,7 +479,7 @@ export default function AdminPage() {
       try {
         const res = await fetch('/api/admin/create-user', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
           body: JSON.stringify({ email: u.email, password: 'changeme123', username: u.username, role: u.role }),
         });
         if (res.ok) created++;
@@ -496,8 +497,8 @@ export default function AdminPage() {
     try {
       const res = await fetch('/api/cron/daily-summary', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ secret: process.env.NEXT_PUBLIC_ADMIN_SEED_SECRET, tournamentId, round }),
+        headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
+        body: JSON.stringify({ tournamentId, round }),
       });
       const data = await res.json();
       if (res.ok) {
@@ -523,7 +524,7 @@ export default function AdminPage() {
     try {
       const res = await fetch('/api/admin/seed-history', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-admin-secret': process.env.NEXT_PUBLIC_CRON_SECRET ?? '' },
+        headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
         body: JSON.stringify({ overwrite: false }),
       });
       const data = await res.json();
@@ -540,7 +541,7 @@ export default function AdminPage() {
     setRefreshingStats(true);
     const toastId = toast.loading('Computing all-time golfer stats…');
     try {
-      const res = await fetch('/api/admin/refresh-alltime-stats', { method: 'POST' });
+      const res = await fetch('/api/admin/refresh-alltime-stats', { method: 'POST', headers: await authHeaders() });
       const data = await res.json();
       if (res.ok) {
         if (data.golfers === 0) {
@@ -780,7 +781,7 @@ export default function AdminPage() {
                           try {
                             const res = await fetch('/api/ai/draft-grades', {
                               method: 'POST',
-                              headers: { 'Content-Type': 'application/json' },
+                              headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
                               body: JSON.stringify({ tournamentId: t.id, force: false }),
                             });
                             const data = await res.json().catch(() => ({}));
@@ -941,7 +942,7 @@ export default function AdminPage() {
                     try {
                       const res = await fetch('/api/admin/tag-season-tournaments', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
                         body: JSON.stringify({ year: 2026 }),
                       });
                       const data = await res.json();
@@ -1171,7 +1172,7 @@ export default function AdminPage() {
                     try {
                       let res = await fetch('/api/admin/end-season', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
                         body: JSON.stringify({ year: 2026, lockedBy: appUser?.username }),
                       });
                       if (res.status === 409) {
@@ -1182,7 +1183,7 @@ export default function AdminPage() {
                         }
                         res = await fetch('/api/admin/end-season', {
                           method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
+                          headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
                           body: JSON.stringify({ year: 2026, lockedBy: appUser?.username, force: true }),
                         });
                       }
@@ -1210,7 +1211,7 @@ export default function AdminPage() {
                     try {
                       const res = await fetch('/api/admin/end-season', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
                         body: JSON.stringify({ year: 2026, lockedBy: appUser?.username, recapOnly: true }),
                       });
                       const data = await res.json();

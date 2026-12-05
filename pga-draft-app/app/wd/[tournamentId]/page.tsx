@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
+import { authHeaders } from '@/lib/authFetch';
 import Navigation from '@/components/Navigation';
 import {
   getTournament,
@@ -104,7 +105,7 @@ export default function WDReplacementPage() {
       // Notify admin — fire and forget
       fetch('/api/notify-wd', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
         body: JSON.stringify({
           tournamentId,
           username: appUser.username,

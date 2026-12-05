@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminServices } from '@/lib/fcm-admin';
+import { requireAuth } from '@/lib/adminAuth';
 import { TOP_10_POINTS } from '@/lib/constants';
 import { fetchLeaderboardRaw, parseLeaderboard } from '@/lib/espn';
 
@@ -144,6 +145,14 @@ function computeRealisticSwing(
 }
 
 export async function POST(req: NextRequest) {
+  // POST regenerates AI odds (OpenAI spend) — signed-in league users only.
+  // The hourly auto-refresh on the leaderboard page runs for any signed-in
+  // viewer of the page, so admin-only would silently stop it; anonymous
+  // view-mode users are still rejected. GET (cached history) stays open:
+  // it only reads already-published snapshots.
+  const auth = await requireAuth(req);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const { tournamentId, force } = await req.json();
     if (!tournamentId) return NextResponse.json({ error: 'Missing tournamentId' }, { status: 400 });
