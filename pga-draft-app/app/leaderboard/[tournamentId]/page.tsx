@@ -4,6 +4,7 @@ import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import confetti from 'canvas-confetti';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
+import { authHeaders } from '@/lib/authFetch';
 import Navigation from '@/components/Navigation';
 import TournamentHero from '@/components/TournamentHero';
 import TournamentAudio from '@/components/TournamentAudio';
@@ -1749,11 +1750,11 @@ export default function LeaderboardPage() {
             if (hourKey !== lastOddsHourRef.current) {
               lastOddsHourRef.current = hourKey;
               try { sessionStorage.setItem(`lastOddsHour_${tournamentId}`, hourKey); } catch { /* ignore */ }
-              fetch('/api/ai/live-odds', {
+              authHeaders().then(h => fetch('/api/ai/live-odds', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', ...h },
                 body: JSON.stringify({ tournamentId, force: true }),
-              }).then(r => r.ok ? r.json() : null)
+              })).then(r => r.ok ? r.json() : null)
                 .then(d => {
                   if (d?.odds?.length > 0) {
                     setLiveOdds(d as LiveOdds);
@@ -2194,11 +2195,11 @@ export default function LeaderboardPage() {
             onRefresh={() => {
               if (oddsLoading) return;
               setOddsLoading(true);
-              fetch('/api/ai/live-odds', {
+              authHeaders().then(h => fetch('/api/ai/live-odds', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', ...h },
                 body: JSON.stringify({ tournamentId, force: true }),
-              }).then(r => r.ok ? r.json() : null)
+              })).then(r => r.ok ? r.json() : null)
                 .then(d => {
                   if (d?.odds?.length > 0) {
                     setLiveOdds(d as LiveOdds);

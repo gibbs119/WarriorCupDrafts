@@ -1,21 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { initializeApp, getApps, cert } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
-import { getDatabase } from 'firebase-admin/database';
-
-function getAdminServices() {
-  if (!getApps().length) {
-    initializeApp({
-      credential: cert({
-        projectId:   process.env.FIREBASE_ADMIN_PROJECT_ID,
-        clientEmail: process.env.FIREBASE_ADMIN_CLIENT_EMAIL,
-        privateKey:  process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(/\\n/g, '\n'),
-      }),
-      databaseURL: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL,
-    });
-  }
-  return { auth: getAuth(), db: getDatabase() };
-}
+import { getAdminSdk, requireAdmin } from '@/lib/adminAuth';
 
 /**
  * POST /api/admin/update-user
@@ -23,6 +7,9 @@ function getAdminServices() {
  * Updates Firebase Auth (and DB email) via Admin SDK — no re-auth required.
  */
 export async function POST(req: NextRequest) {
+  const admin = await requireAdmin(req);
+  if (admin instanceof NextResponse) return admin;
+
   try {
     const { uid, email, password } = await req.json();
 
@@ -36,7 +23,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Password must be at least 6 characters' }, { status: 400 });
     }
 
-    const { auth, db } = getAdminServices();
+    const { auth, db } = getAdminSdk();
 
     const updates: { email?: string; password?: string } = {};
     if (email)    updates.email    = email;

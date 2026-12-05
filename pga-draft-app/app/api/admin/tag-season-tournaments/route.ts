@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminServices } from '@/lib/fcm-admin';
+import { requireAdmin } from '@/lib/adminAuth';
 
 // One-shot migration: tags tournaments that have no year field with the given year.
 // Safe to call multiple times — only updates untagged records.
 export async function POST(req: NextRequest) {
+  const admin = await requireAdmin(req);
+  if (admin instanceof NextResponse) return admin;
+
   try {
     const body = await req.json().catch(() => ({}));
     const { year = 2026 } = body as { year?: number };

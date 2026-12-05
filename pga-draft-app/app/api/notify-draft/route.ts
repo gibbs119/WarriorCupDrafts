@@ -6,8 +6,12 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminServices, pushToUser } from '@/lib/fcm-admin';
+import { requireAuth } from '@/lib/adminAuth';
 
 export async function POST(req: NextRequest) {
+  const auth = await requireAuth(req);
+  if (auth instanceof NextResponse) return auth;
+
   try {
     const { tournamentId, baseUrl } = await req.json() as {
       tournamentId: string;

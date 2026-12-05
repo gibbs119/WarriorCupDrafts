@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
+import { authHeaders } from '@/lib/authFetch';
 import Navigation from '@/components/Navigation';
 import TournamentHero from '@/components/TournamentHero';
 import TournamentAudio from '@/components/TournamentAudio';
@@ -555,7 +556,7 @@ export default function DraftRoomPage() {
       if (!isDraftComplete) {
         fetch('/api/notify-draft', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
           body: JSON.stringify({ tournamentId, baseUrl: window.location.origin }),
         }).catch(() => {});
       }

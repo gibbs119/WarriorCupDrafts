@@ -1,30 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { initializeApp, getApps, cert } from 'firebase-admin/app';
-import { getDatabase } from 'firebase-admin/database';
+import { getAdminSdk, requireAdmin } from '@/lib/adminAuth';
 import { fetchLeaderboardRaw, parseLeaderboard } from '@/lib/espn';
 import { calculateLeaderboard } from '@/lib/scoring';
 import type { DraftPick, AppUser } from '@/lib/types';
 
-function getAdminDb() {
-  if (!getApps().length) {
-    initializeApp({
-      credential: cert({
-        projectId:   process.env.FIREBASE_ADMIN_PROJECT_ID!,
-        clientEmail: process.env.FIREBASE_ADMIN_CLIENT_EMAIL!,
-        privateKey:  process.env.FIREBASE_ADMIN_PRIVATE_KEY!.replace(/\\n/g, '\n'),
-      }),
-      databaseURL: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL,
-    });
-  }
-  return getDatabase();
-}
-
 export async function POST(req: NextRequest) {
+  const admin = await requireAdmin(req);
+  if (admin instanceof NextResponse) return admin;
+
   try {
     const { tournamentId, lockedBy } = await req.json();
     if (!tournamentId) return NextResponse.json({ error: 'Missing tournamentId' }, { status: 400 });
 
-    const db = getAdminDb();
+    const { db } = getAdminSdk();
 
     const tSnap = await db.ref(`tournaments/${tournamentId}`).get();
     if (!tSnap.exists()) return NextResponse.json({ error: 'Tournament not found' }, { status: 404 });

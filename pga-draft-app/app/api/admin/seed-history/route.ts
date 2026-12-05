@@ -1,21 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { initializeApp, getApps, cert } from 'firebase-admin/app';
-import { getDatabase } from 'firebase-admin/database';
+import { getAdminSdk, requireAdmin } from '@/lib/adminAuth';
 import HISTORICAL_DATA from '@/historical_clean.json';
-
-function getAdminDb() {
-  if (!getApps().length) {
-    initializeApp({
-      credential: cert({
-        projectId:   process.env.FIREBASE_ADMIN_PROJECT_ID!,
-        clientEmail: process.env.FIREBASE_ADMIN_CLIENT_EMAIL!,
-        privateKey:  process.env.FIREBASE_ADMIN_PRIVATE_KEY!.replace(/\\n/g, '\n'),
-      }),
-      databaseURL: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL,
-    });
-  }
-  return getDatabase();
-}
 
 interface HistoricalRecord {
   id: string;
@@ -29,15 +14,15 @@ interface HistoricalRecord {
   hasScores: boolean;
 }
 
+// One-shot historical import, triggered manually from the admin UI.
+// Previously guarded by the CRON_SECRET sent from the browser via
+// NEXT_PUBLIC_CRON_SECRET (baked into the public client bundle — not a
+// secret). Now the caller's own ID token + admin role are verified instead.
 export async function POST(req: NextRequest) {
-  // Simple guard: require the internal CRON_SECRET or skip check in dev
-  const secret = req.headers.get('x-admin-secret');
-  const expected = process.env.CRON_SECRET;
-  if (expected && secret !== expected) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const admin = await requireAdmin(req);
+  if (admin instanceof NextResponse) return admin;
 
-  const db = getAdminDb();
+  const { db } = getAdminSdk();
   const { overwrite = false } = await req.json().catch(() => ({}));
   const imported: string[] = [];
   const skipped: string[] = [];

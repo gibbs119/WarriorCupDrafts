@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { authHeaders } from '@/lib/authFetch';
 import { useAuth } from '@/lib/AuthContext';
 import { getDraftGrades } from '@/lib/db';
 import { Sparkles, RefreshCw, ChevronDown, ChevronUp } from 'lucide-react';
@@ -69,7 +70,7 @@ export default function DraftGradesPanel({ tournamentId, draftComplete }: Props)
     try {
       const res = await fetch('/api/ai/draft-grades', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
         body: JSON.stringify({ tournamentId, force }),
       });
       const data = await res.json();

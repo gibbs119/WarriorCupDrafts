@@ -1,33 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { initializeApp, getApps, cert } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
+import { getAdminSdk, requireAdmin } from '@/lib/adminAuth';
 
-function getAdminAuth() {
-  if (!getApps().length) {
-    initializeApp({
-      credential: cert({
-        projectId:   process.env.FIREBASE_ADMIN_PROJECT_ID,
-        clientEmail: process.env.FIREBASE_ADMIN_CLIENT_EMAIL,
-        privateKey:  process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(/\\n/g, '\n'),
-      }),
-      databaseURL: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL,
-    });
-  }
-  return getAuth();
-}
-
+// Admin-only password reset. Previously guarded by the shared ADMIN_API_SECRET;
+// now the caller's own Firebase ID token + admin role are verified instead,
+// so there is no shared secret to leak. ADMIN_API_SECRET is no longer used
+// anywhere and can be removed from Vercel.
 export async function POST(req: NextRequest) {
-  const { secret, uid, newPassword } = await req.json();
+  const admin = await requireAdmin(req);
+  if (admin instanceof NextResponse) return admin;
 
-  if (!process.env.ADMIN_API_SECRET || secret !== process.env.ADMIN_API_SECRET) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const { uid, newPassword } = await req.json();
+
   if (!uid || !newPassword || newPassword.length < 6) {
     return NextResponse.json({ error: 'uid and newPassword (min 6 chars) required' }, { status: 400 });
   }
 
   try {
-    const auth = getAdminAuth();
+    const { auth } = getAdminSdk();
     await auth.updateUser(uid, { password: newPassword });
     return NextResponse.json({ success: true, uid });
   } catch (e: unknown) {

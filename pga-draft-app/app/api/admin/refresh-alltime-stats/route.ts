@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminServices } from '@/lib/fcm-admin';
+import { requireAdmin } from '@/lib/adminAuth';
 import { STANDARD_TOURNAMENTS } from '@/lib/constants';
 import type { GolferAllTimeStats, SeasonArchive, ManagerAllTimeStats, AllTimeTeamData } from '@/lib/types';
 
@@ -28,7 +29,10 @@ function finishRankOf(positionDisplay: string, fixedPoints: number): number {
   return MISSED_CUT_RANK;
 }
 
-export async function POST(_req: NextRequest) {
+export async function POST(req: NextRequest) {
+  const admin = await requireAdmin(req);
+  if (admin instanceof NextResponse) return admin;
+
   try {
     const { db } = getAdminServices();
 
