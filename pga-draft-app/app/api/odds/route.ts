@@ -250,7 +250,7 @@ export async function GET(req: NextRequest) {
   // Static OWGR above always ensures rankings are populated even if this times out.
   try {
     const owgrEntries = await Promise.race([
-      fetchOwgrRankings(players.map((p) => p.name)),
+      fetchOwgrRankings(),
       new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000)),
     ]);
     if (owgrEntries && owgrEntries.length > 0) {
